@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Binance - Trading Platform</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js">
+    </script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+        body{background:#0b0e11;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:12px}
+        .phone{max-width:390px;width:100%;background:#181a20;border-radius:28px;padding:14px 12px 10px;border:1px solid #2b3139;box-shadow:0 25px 60px rgba(0,0,0,0.9);position:relative;overflow:hidden}
+        .page{display:none}
+        .page.active{display:block}
+        .status{display:flex;justify-content:space-between;color:#848e9c;font-size:10px;font-weight:500;padding-bottom:10px;border-bottom:1px solid #2b3139;margin-bottom:12px}
+        .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+        .header .logo{display:flex;align-items:center;gap:6px;color:#fff;font-size:18px;font-weight:700}
+        .header .logo i{color:#f0b90b;font-size:20px}
+        .header .logo small{font-size:10px;color:#848e9c;font-weight:400}
+        .header .icons{display:flex;gap:14px;color:#848e9c;font-size:17px;cursor:pointer}
+        .header .icons i:hover{color:#f0b90b}
+        .market-selector{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+        .market-selector .pair{background:#1e2329;padding:6px 14px;border-radius:20px;border:1px solid #2b3139;color:#848e9c;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:.2s}
+        .market-selector .pair:hover,.market-selector .pair.active{background:#f0b90b;color:#0b0e11;border-color:#f0b90b}
+        .price-ticker{background:#1e2329;padding:10px 14px;border-radius:14px;margin-bottom:12px;border:1px solid #2b3139;display:flex;justify-content:space-between;align-items:center}
+        .price-ticker .main .coin{color:#fff;font-size:16px;font-weight:700}
+        .price-ticker .main .coin small{color:#848e9c;font-weight:400;font-size:12px;margin-left:4px}
+        .price-ticker .main .price{color:#fff;font-size:20px;font-weight:700;margin-top:2px}
+        .price-ticker .main .change{font-size:14px;font-weight:600;margin-left:8px}
+        .price-ticker .main .change.green{color:#0ecb81}
+        .price-ticker .main .change.red{color:#ea3943}
+        .price-ticker .balance-info{text-align:right;color:#848e9c;font-size:11px}
+        .price-ticker .balance-info .num{color:#fff;font-weight:600}
+        #chart-container{background:#1e2329;border-radius:14px;padding:8px 6px 4px;margin-bottom:12px;border:1px solid #2b3139;height:260px}
+        #chart-container .tv-lightweight-charts{height:100%!important}
+        .timeframes{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+        .timeframes .tf{background:#1e2329;padding:4px 12px;border-radius:12px;border:1px solid #2b3139;color:#848e9c;font-size:10px;font-weight:600;cursor:pointer;transition:.2s}
+        .timeframes .tf:hover,.timeframes .tf.active{background:#f0b90b;color:#0b0e11;border-color:#f0b90b}
+        .order-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+        .order-summary .box{background:#1e2329;padding:10px 12px;border-radius:12px;border:1px solid #2b3139}
+        .order-summary .box .lbl{color:#848e9c;font-size:9px;text-transform:uppercase;font-weight:600}
+        .order-summary .box .val{color:#fff;font-size:15px;font-weight:700;margin-top:2px}
+        .order-summary .box .val.green{color:#0ecb81}
+        .order-summary .box .val.red{color:#ea3943}
+        .greeting{background:#1e2329;padding:12px 16px;border-radius:16px;margin-bottom:18px;border:1px solid #2b3139;display:flex;justify-content:space-between;align-items:center}
+        .greeting .info .hi{color:#848e9c;font-size:12px}
+        .greeting .info .name{color:#fff;font-size:16px;font-weight:700}
+        .greeting .badge{background:#0f8b3d;color:#fff;font-size:10px;font-weight:700;padding:4px 12px;border-radius:40px}
+        .balance-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:#1e2329;padding:14px 12px;border-radius:16px;margin-bottom:20px;border:1px solid #2b3139}
+        .balance-grid .item .label{color:#848e9c;font-size:10px;text-transform:uppercase;font-weight:600}
+        .balance-grid .item .value{color:#fff;font-size:18px;font-weight:700;margin-top:2px}
+        .balance-grid .item .value small{font-size:11px;color:#848e9c;font-weight:400}
+        .balance-grid .item .value.highlight{color:#f0b90b}
+        .withdrawal-card{background:#1e2329;border-radius:16px;padding:16px;border-left:4px solid #f0b90b;margin-bottom:20px;border:1px solid #2b3139;border-left-width:4px}
+        .withdrawal-card .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+        .withdrawal-card .top .tag{color:#848e9c;font-size:13px;font-weight:600}
+        .withdrawal-card .top .pill{background:#f0b90b;color:#0b0e11;font-size:11px;font-weight:800;padding:4px 14px;border-radius:30px;display:flex;align-items:center;gap:6px}
+        .withdrawal-card .top .pill .dot{width:8px;height:8px;background:#0b0e11;border-radius:50%;animation:pulse 1.2s infinite}
+        @keyframes pulse{0%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}100%{opacity:.3;transform:scale(.8)}}
+        .withdrawal-card .amount{color:#fff;font-size:28px;font-weight:700;margin:4px 0 2px}
+        .withdrawal-card .amount .curr{color:#f0b90b;font-size:18px;margin-right:2px}
+        .withdrawal-card .amount .pkr{color:#848e9c;font-size:14px;font-weight:400;margin-left:4px}
+        .withdrawal-card .sub{color:#5e6673;font-size:13px;margin-bottom:10px}
+        .withdrawal-card .bank-row{display:flex;justify-content:space-between;background:#13171c;padding:8px 12px;border-radius:12px;border:1px solid #2b3139;margin-bottom:6px}
+        .withdrawal-card .bank-row .lbl{color:#848e9c;font-size:12px}
+        .withdrawal-card .bank-row .val{color:#f0b90b;font-weight:600;font-size:13px}
+        .fee-box{background:#13171c;padding:10px 12px;border-radius:12px;border:1px solid #2b3139;margin:8px 0 4px}
+        .fee-box .row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:#8a9aad}
+        .fee-box .row .val{color:#fff}
+        .fee-box .row.total{border-top:1px solid #2b3139;margin-top:4px;padding-top:5px;font-weight:700}
+        .fee-box .row.total .val{color:#f0b90b}
+        .fee-box .note{color:#4a5a75;font-size:10px;text-align:right;margin-top:4px}
+        .timeline{background:#1e2329;border-radius:16px;padding:16px;margin-bottom:20px;border:1px solid #2b3139}
+        .timeline .title{color:#848e9c;font-size:12px;font-weight:600;text-transform:uppercase;margin-bottom:14px}
+        .steps{display:flex;justify-content:space-between;position:relative}
+        .steps::before{content:'';position:absolute;top:16px;left:8%;right:8%;height:2px;background:#2b3139;z-index:0}
+        .step{display:flex;flex-direction:column;align-items:center;z-index:1;gap:4px;flex:1}
+        .step .circle{width:32px;height:32px;border-radius:50%;background:#2b3139;display:flex;align-items:center;justify-content:center;color:#848e9c;font-size:12px;border:2px solid #2b3139}
+        .step.done .circle{background:#1f8b4c;border-color:#1f8b4c;color:#fff}
+        .step.active .circle{background:#f0b90b;border-color:#f0b90b;color:#0b0e11;box-shadow:0 0 20px rgba(240,185,11,0.3)}
+        .step .s-label{color:#5e6673;font-size:9px;font-weight:600}
+        .step.active .s-label{color:#f0b90b}
+        .step.done .s-label{color:#1f8b4c}
+        .date-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px}
+        .date-grid .box{background:#13171c;padding:10px 6px;border-radius:12px;border:1px solid #2b3139;text-align:center}
+        .date-grid .box .lbl{color:#848e9c;font-size:9px;text-transform:uppercase}
+        .date-grid .box .val{color:#fff;font-weight:700;font-size:13px;margin-top:2px}
+        .date-grid .box .val i{color:#f0b90b;margin-right:3px}
+        .remark{background:#13171c;padding:10px 14px;border-radius:12px;margin:12px 0 0;border-left:3px solid #f0b90b;border:1px solid #2b3139;border-left-width:3px}
+        .remark .lbl{color:#848e9c;font-size:11px}
+        .remark .txt{color:#b0c0d5;font-size:12px;margin-top:2px}
+        .history{margin-bottom:18px}
+        .history .head{display:flex;justify-content:space-between;color:#fff;font-size:15px;font-weight:600;margin-bottom:10px}
+        .history .head a{color:#f0b90b;font-size:12px;font-weight:400;cursor:pointer}
+        .hist-item{display:flex;align-items:center;gap:12px;background:#1e2329;padding:10px 12px;border-radius:14px;margin-bottom:6px;border:1px solid #2b3139}
+        .hist-item .icon{width:36px;height:36px;background:#2b3139;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#f0b90b}
+        .hist-item .detail{flex:1}
+        .hist-item .detail .t{color:#fff;font-size:13px;font-weight:500}
+        .hist-item .detail .sub{color:#848e9c;font-size:10px}
+        .hist-item .amt{font-weight:700;font-size:14px}
+        .hist-item .amt.out{color:#ea3943}
+        .hist-item .amt.in{color:#0ecb81}
+        .profile-card{background:#1e2329;border-radius:16px;padding:20px 16px;border:1px solid #2b3139;text-align:center;margin-bottom:16px}
+        .profile-card .avatar{width:70px;height:70px;border-radius:50%;background:#f0b90b;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:30px;color:#0b0e11;font-weight:700}
+        .profile-card .pname{color:#fff;font-size:18px;font-weight:700}
+        .profile-card .pstatus{color:#0ecb81;font-size:13px;font-weight:600;margin-top:2px}
+        .profile-card .pdetails{margin-top:12px;text-align:left}
+        .profile-card .pdetails .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2b3139;font-size:13px}
+        .profile-card .pdetails .row .lbl{color:#848e9c}
+        .profile-card .pdetails .row .val{color:#fff;font-weight:500}
+        .bottom-nav{display:flex;justify-content:space-around;padding-top:12px;border-top:1px solid #2b3139;margin-top:2px}
+        .bottom-nav .item{display:flex;flex-direction:column;align-items:center;color:#5e6673;font-size:10px;gap:2px;cursor:pointer;transition:.2s}
+        .bottom-nav .item:hover{color:#f0b90b}
+        .bottom-nav .item i{font-size:20px}
+        .bottom-nav .item.active{color:#f0b90b}
+        .bottom-nav .item .badge{background:#ea3943;color:#fff;font-size:8px;padding:1px 8px;border-radius:20px;font-weight:800}
+        ::-webkit-scrollbar{width:0;height:0}
+        @media(max-width:380px){.price-ticker .main .price{font-size:17px}#chart-container{height:220px}.balance-grid .item .value{font-size:16px}}
+    </style>
+</head>
+<body>
+<div class="phone">
+    <div class="status"><span>9:41</span><span><i class="fas fa-signal"></i> <i class="fas fa-wifi"></i> <i class="fas fa-battery-full"></i></span></div>
+
+    <div class="header">
+        <div class="logo">
+            <i class="fab fa-bitcoin"></i> Binance <small>• PKR</small>
+        </div>
+        <div class="icons">
+            <i class="far fa-bell" onclick="alert('🔔 No new notifications')"></i>
+            <i class="far fa-user-circle" onclick="navigateTo('profile')"></i>
+        </div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div class="page active" id="page-home">
+        <div class="market-selector" id="pairSelector">
+            <span class="pair active" onclick="switchPair(this)">BTC/USDT</span>
+            <span class="pair" onclick="switchPair(this)">ETH/USDT</span>
+            <span class="pair" onclick="switchPair(this)">BNB/USDT</span>
+            <span class="pair" onclick="switchPair(this)">SOL/USDT</span>
+            <span class="pair" onclick="switchPair(this)">XRP/USDT</span>
+        </div>
+
+        <div class="price-ticker">
+            <div class="main">
+                <div class="coin">BTC <small>USDT</small></div>
+                <div>
+                    <span class="price" id="currentPrice">67,482.50</span>
+                    <span class="change green" id="priceChange">+2.34%</span>
+                </div>
+            </div>
+            <div class="balance-info">
+                <div>Balance</div>
+                <div class="num">500,000 PKR</div>
+                <div style="font-size:10px;color:#5e6673;">≈ 0.0074 BTC</div>
+            </div>
+        </div>
+
+        <div id="chart-container"></div>
+
+        <div class="timeframes">
+            <span class="tf" onclick="switchTF(this)">1m</span>
+            <span class="tf" onclick="switchTF(this)">5m</span>
+            <span class="tf active" onclick="switchTF(this)">15m</span>
+            <span class="tf" onclick="switchTF(this)">1h</span>
+            <span class="tf" onclick="switchTF(this)">4h</span>
+            <span class="tf" onclick="switchTF(this)">1D</span>
+        </div>
+
+        <div class="order-summary">
+            <div class="box"><div class="lbl">24h High</div><div class="val" style="color:#0ecb81;" id="high24h">68,200.00</div></div>
+            <div class="box"><div class="lbl">24h Low</div><div class="val" style="color:#ea3943;" id="low24h">65,900.00</div></div>
+            <div class="box"><div class="lbl">24h Volume (BTC)</div><div class="val" id="volBtc">1,245.8</div></div>
+            <div class="box"><div class="lbl">24h Volume (USDT)</div><div class="val" id="volUsdt">84.2M</div></div>
+        </div>
+    </div>
+
+    <!-- WITHDRAW PAGE -->
+    <div class="page" id="page-withdraw">
+        <div class="greeting">
+            <div class="info"><div class="hi">Welcome back,</div><div class="name">Muhammad Saad Shoaib</div></div>
+            <div class="badge"><i class="fas fa-check-circle"></i> Verified</div>
+        </div>
+
+        <div class="balance-grid" onclick="alert('Total: 500,000 PKR\nAvailable: 0 PKR\nIn Withdrawal: 500,000 PKR')">
+            <div class="item"><div class="label">Total Balance</div><div class="value highlight">500,000 <small>PKR</small></div></div>
+            <div class="item"><div class="label">Available</div><div class="value">0 <small>PKR</small></div></div>
+            <div class="item"><div class="label">In Withdrawal</div><div class="value highlight">500,000 <small>PKR</small></div></div>
+        </div>
+
+        <div class="withdrawal-card">
+            <div class="top">
+                <span class="tag"><i class="fas fa-arrow-up" style="margin-right:4px;"></i>Withdrawal Request</span>
+                <span class="pill"><span class="dot"></span> Pending</span>
+            </div>
+            <div class="amount"><span class="curr">Rs</span> 500,000 <span class="pkr">PKR</span></div>
+            <div class="sub">(Five Lac Pakistani Rupees)</div>
+
+            <div class="bank-row">
+                <span class="lbl"><i class="fas fa-user"></i> Beneficiary</span>
+                <span class="val">Muhammad Saad Shoaib</span>
+            </div>
+            <div class="bank-row" style="border-top:none;border-radius:0 0 12px 12px;">
+                <span class="lbl">Bank</span>
+                <span class="val" style="color:#848e9c;font-weight:400;">Meezan Bank · ****7861</span>
+            </div>
+
+            <div class="fee-box">
+                <div class="row"><span>Processing Fee</span><span class="val">Rs 0</span></div>
+                <div class="row"><span>Tax (Withholding)</span><span class="val">Rs 0</span></div>
+                <div class="row"><span>Network Fee</span><span class="val">Rs 0</span></div>
+                <div class="row total"><span>Total Deducted</span><span class="val">Rs 0</span></div>
+                <div class="note"><i class="fas fa-info-circle"></i> No fees on first withdrawal this month</div>
+            </div>
+        </div>
+
+        <div class="timeline">
+            <div class="title"><i class="far fa-clock"></i> Withdrawal Progress</div>
+            <div class="steps">
+                <div class="step done"><div class="circle"><i class="fas fa-check"></i></div><div class="s-label">Initiated</div></div>
+                <div class="step done"><div class="circle"><i class="fas fa-check"></i></div><div class="s-label">Processing</div></div>
+                <div class="step active"><div class="circle"><i class="fas fa-hourglass-half"></i></div><div class="s-label">Pending</div></div>
+                <div class="step"><div class="circle"><i class="fas fa-circle"></i></div><div class="s-label">Completed</div></div>
+            </div>
+            <div class="date-grid">
+                <div class="box"><div class="lbl">Expected Clearance</div><div class="val"><i class="fas fa-calendar-alt"></i> 28 Aug 2026</div></div>
+                <div class="box"><div class="lbl">Txn ID</div><div class="val" style="font-size:11px;">#WD-81723</div></div>
+                <div class="box"><div class="lbl">Status</div><div class="val" style="color:#f0b90b;">In Queue</div></div>
+            </div>
+            <div class="remark">
+                <div class="lbl"><i class="far fa-sticky-note"></i> Bank Remark</div>
+                <div class="txt">"Funds will be credited to Meezan Bank within 2-3 business days after 28 August."</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div class="page" id="page-history">
+        <div class="history">
+            <div class="head"><span>Transaction History</span><span style="color:#848e9c;font-size:12px;font-weight:400;">All</span></div>
+            <div class="hist-item">
+                <div class="icon"><i class="fas fa-arrow-up"></i></div>
+                <div class="detail"><div class="t">Withdrawal to Bank</div><div class="sub">Muhammad Saad Shoaib • 17 Aug, 2026</div></div>
+                <div class="amt out">- Rs 500,000</div>
+            </div>
+            <div class="hist-item">
+                <div class="icon" style="color:#0ecb81;"><i class="fas fa-arrow-down"></i></div>
+                <div class="detail"><div class="t">Deposit via Bank Transfer</div><div class="sub">Meezan Bank • 14 Aug, 2026</div></div>
+                <div class="amt in">+ Rs 200,000</div>
+            </div>
+            <div class="hist-item">
+                <div class="icon" style="color:#0ecb81;"><i class="fas fa-exchange-alt"></i></div>
+                <div class="detail"><div class="t">P2P Trade (USDT to PKR)</div><div class="sub">Buyer: Ali Raza • 12 Aug, 2026</div></div>
+                <div class="amt in">+ Rs 280,000</div>
+            </div>
+            <div class="hist-item">
+                <div class="icon" style="color:#0ecb81;"><i class="fas fa-arrow-down"></i></div>
+                <div class="detail"><div class="t">Deposit via Bank Transfer</div><div class="sub">Meezan Bank • 10 Aug, 2026</div></div>
+                <div class="amt in">+ Rs 150,000</div>
+            </div>
+            <div class="hist-item">
+                <div class="icon"><i class="fas fa-arrow-up"></i></div>
+                <div class="detail"><div class="t">Withdrawal to Bank</div><div class="sub">Muhammad Saad Shoaib • 05 Aug, 2026</div></div>
+                <div class="amt out">- Rs 130,000</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE PAGE -->
+    <div class="page" id="page-profile">
+        <div class="profile-card">
+            <div class="avatar">MS</div>
+            <div class="pname">Muhammad Saad Shoaib</div>
+            <div class="pstatus"><i class="fas fa-check-circle"></i> KYC Verified</div>
+            <div class="pdetails">
+                <div class="row"><span class="lbl">Email</span><span class="val">saad@email.com</span></div>
+                <div class="row"><span class="lbl">Phone</span><span class="val">+92 300 1234567</span></div>
+                <div class="row"><span class="lbl">Account Type</span><span class="val">Individual</span></div>
+                <div class="row"><span class="lbl">Total Balance</span><span class="val" style="color:#f0b90b;">500,000 PKR</span></div>
+                <div class="row"><span class="lbl">Member Since</span><span class="val">Jan 2026</span></div>
+                <div class="row"><span class="lbl">Status</span><span class="val" style="color:#0ecb81;">Active</span></div>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="background:#1e2329;padding:14px;border-radius:14px;border:1px solid #2b3139;text-align:center;">
+                <div style="color:#848e9c;font-size:11px;">Total Deposits</div>
+                <div style="color:#fff;font-size:18px;font-weight:700;">630,000 PKR</div>
+            </div>
+            <div style="background:#1e2329;padding:14px;border-radius:14px;border:1px solid #2b3139;text-align:center;">
+                <div style="color:#848e9c;font-size:11px;">Total Withdrawals</div>
+                <div style="color:#ea3943;font-size:18px;font-weight:700;">630,000 PKR</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav">
+        <div class="item active" onclick="navigateTo('home')"><i class="fas fa-home"></i> Home</div>
+        <div class="item" onclick="navigateTo('markets')"><i class="fas fa-chart-line"></i> Markets</div>
+        <div class="item" onclick="navigateTo('withdraw')"><i class="fas fa-arrow-up"></i> Withdraw <span class="badge">1</span></div>
+        <div class="item" onclick="navigateTo('history')"><i class="fas fa-clock"></i> History</div>
+        <div class="item" onclick="navigateTo('profile')"><i class="fas fa-user"></i> Profile</div>
+    </div>
+</div>
+
+<script>
+    function navigateTo(page) {
+        const map = {'home':'page-home','markets':'page-home','withdraw':'page-withdraw','history':'page-history','profile':'page-profile'};
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(map[page]).classList.add('active');
+        document.querySelectorAll('.bottom-nav .item').forEach(item => item.classList.remove('active'));
+        const navMap = {'home':0,'markets':1,'withdraw':2,'history':3,'profile':4};
+        document.querySelectorAll('.bottom-nav .item')[navMap[page]].classList.add('active');
+        if (page === 'home' || page === 'markets') setTimeout(() => chart?.timeScale().fitContent(), 100);
+    }
+
+    function generateCandleData(count = 200) {
+        let data = [], time = new Date(Date.now() - count * 60 * 1000), price = 67000 + Math.random() * 2000;
+        for (let i = 0; i < count; i++) {
+            let change = (Math.random() - 0.48) * 250;
+            let open = price, close = open + change;
+            let high = Math.max(open, close) + Math.random() * 120;
+            let low = Math.min(open, close) - Math.random() * 120;
+            data.push({ time: time.getTime() / 1000, open, high, low, close });
+            price = close;
+            time = new Date(time.getTime() + 60 * 1000);
+        }
+        return data;
+    }
+
+    function generateVolumeData(candleData) {
+        return candleData.map(item => ({
+            time: item.time,
+            value: 300 + Math.random() * 1700,
+            color: item.close >= item.open ? '#0ecb8133' : '#ea394333'
+        }));
+    }
+
+    const chartContainer = document.getElementById('chart-container');
+    const chart = LightweightCharts.createChart(chartContainer, {
+        width: chartContainer.clientWidth - 12, height: 248,
+        layout: { background: { color: '#1e2329' }, textColor: '#848e9c' },
+        grid: { vertLines: { color: '#2b3139' }, horzLines: { color: '#2b3139' } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: '#2b3139' },
+        timeScale: { borderColor: '#2b3139', timeVisible: true, secondsVisible: false }
+    });
+
+    const candleSeries = chart.addCandlestickSeries({
+        upColor: '#0ecb81', downColor: '#ea3943',
+        borderDownColor: '#ea3943', borderUpColor: '#0ecb81',
+        wickDownColor: '#ea3943', wickUpColor: '#0ecb81'
+    });
+    const volumeSeries = chart.addHistogramSeries({
+        color: '#0ecb8133', priceFormat: { type: 'volume' }, priceScaleId: 'volume'
+    });
+
+    let candleData = generateCandleData(200);
+    let volumeData = generateVolumeData(candleData);
+    candleSeries.setData(candleData);
+    volumeSeries.setData(volumeData);
+    chart.timeScale().fitContent();
+
+    function updatePriceDisplay(data) {
+        const last = data[data.length - 1], prev = data[data.length - 2];
+        document.getElementById('currentPrice').textContent = last.close.toFixed(2);
+        const chg = ((last.close - prev.close) / prev.close * 100);
+        const el = document.getElementById('priceChange');
+        el.textContent = (chg > 0 ? '+' : '') + chg.toFixed(2) + '%';
+        el.className = 'change ' + (chg >= 0 ? 'green' : 'red');
+        const high = Math.max(...data.map(d => d.high));
+        const low = Math.min(...data.map(d => d.low));
+        document.getElementById('high24h').textContent = high.toFixed(2);
+        document.getElementById('low24h').textContent = low.toFixed(2);
+        document.getElementById('volBtc').textContent = (data.length * 0.5 + Math.random() * 100).toFixed(1);
+        document.getElementById('volUsdt').textContent = (data.length * 0.3 + Math.random() * 50).toFixed(1) + 'M';
+    }
+    updatePriceDisplay(candleData);
+
+    function switchPair(el) {
+        document.querySelectorAll('.market-selector .pair').forEach(p => p.classList.remove('active'));
+        el.classList.add('active');
+        const newData = generateCandleData(200);
+        candleSeries.setData(newData);
+        volumeSeries.setData(generateVolumeData(newData));
+        chart.timeScale().fitContent();
+        candleData = newData;
+        updatePriceDisplay(newData);
+        const pairName = el.textContent.trim();
+        document.querySelector('.price-ticker .coin').innerHTML = pairName.split('/')[0] + ' <small>' + pairName.split('/')[1] + '</small>';
+        document.querySelector('.price-ticker .balance-info .num').textContent = '500,000 PKR';
+        document.querySelector('.price-ticker .balance-info div:last-child').textContent = '≈ 0.00' + (Math.floor(Math.random() * 90 + 10)) + ' ' + pairName.split('/')[0];
+    }
+
+    function switchTF(el) {
+        document.querySelectorAll('.timeframes .tf').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        const count = el.textContent.includes('1m') ? 60 : el.textContent.includes('5m') ? 100 : el.textContent.includes('15m') ? 200 : el.textContent.includes('1h') ? 300 : el.textContent.includes('4h') ? 200 : 200;
+        const newData = generateCandleData(count);
+        candleSeries.setData(newData);
+        volumeSeries.setData(generateVolumeData(newData));
+        chart.timeScale().fitContent();
+        candleData = newData;
+        updatePriceDisplay(newData);
+    }
+
+    setInterval(() => {
+        const last = candleData[candleData.length - 1];
+        const newPrice = last.close + (Math.random() - 0.48) * 50;
+        const newCandle = {
+            time: Date.now() / 1000,
+            open: last.close,
+            high: Math.max(last.close, newPrice) + Math.random() * 30,
+            low: Math.min(last.close, newPrice) - Math.random() * 30,
+            close: newPrice
+        };
+        candleData.push(newCandle);
+        if (candleData.length > 300) candleData.shift();
+        candleSeries.setData(candleData);
+        volumeSeries.setData(generateVolumeData(candleData));
+        updatePriceDisplay(candleData);
+        chart.timeScale().fitContent();
+    }, 3000);
+
+    window.addEventListener('resize', () => chart.applyOptions({ width: chartContainer.clientWidth - 12 }));
+    window.switchPair = switchPair;
+    window.switchTF = switchTF;
+    window.navigateTo = navigateTo;
+    console.log('✅ Binance Platform Loaded Successfully!');
+</script>
+</body>
+</html>
